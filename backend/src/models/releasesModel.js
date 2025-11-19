@@ -2,7 +2,6 @@ const db = require('../config/dbConfig');
 
 // CREATE
 const createRelease = async (data) => {
-
     const query = `
         INSERT INTO releases (
             user_id,
@@ -23,33 +22,36 @@ const createRelease = async (data) => {
     return result;
 };
 
+// GET BY ID (faltava!)
+const getReleaseById = async (id) => {
+    const [rows] = await db.query(
+        `SELECT * FROM releases WHERE id = ?`,
+        [id]
+    );
+
+    return rows.length ? rows[0] : null;
+};
+
 // READ by user_id
 const getReleasesByUserId = async (user_id) => {
-
-    const query = `
-        SELECT * FROM releases
-        WHERE user_id = ?
-    `;
-
-    const [rows] = await db.query(query, [user_id]);
+    const [rows] = await db.query(
+        `SELECT * FROM releases WHERE user_id = ?`,
+        [user_id]
+    );
     return rows;
 };
 
 // READ by client_id
 const getReleasesByClientId = async (client_id) => {
-
-    const query = `
-        SELECT * FROM releases
-        WHERE client_id = ?
-    `;
-
-    const [rows] = await db.query(query, [client_id]);
+    const [rows] = await db.query(
+        `SELECT * FROM releases WHERE client_id = ?`,
+        [client_id]
+    );
     return rows;
 };
 
 // UPDATE
 const updateRelease = async (id, data) => {
-
     const query = `
         UPDATE releases SET
             client_id = ?,
@@ -71,18 +73,16 @@ const updateRelease = async (id, data) => {
 
 // DELETE
 const deleteRelease = async (id) => {
-
-    const query = `
-        DELETE FROM releases
-        WHERE id = ?
-    `;
-
-    const [result] = await db.query(query, [id]);
+    const [result] = await db.query(
+        `DELETE FROM releases WHERE id = ?`,
+        [id]
+    );
     return result;
 };
 
 module.exports = {
     createRelease,
+    getReleaseById,
     getReleasesByUserId,
     getReleasesByClientId,
     updateRelease,

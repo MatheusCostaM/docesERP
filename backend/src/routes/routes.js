@@ -6,10 +6,17 @@ const productsController = require('../controllers/productsController');
 const releasesController = require('../controllers/releasesController');
 const stockController = require('../controllers/stockController');
 const usersController = require('../controllers/usersController');
+const authMiddleware = require('../middlewares/authMiddleware');
+const loginController = require('../controllers/loginController');
 
-router.get('health', (req,res) => {
-    res.status(200).json=({ status: 'OK', message: 'BACKEND ONLINE'});
+
+router.get('/health', (req,res) => {
+    res.status(200).json({ status: 'OK', message: 'BACKEND ONLINE' });
 });
+
+router.post('/login', loginController.login);
+
+//router.use(authMiddleware);
 
 //USERS
 
@@ -43,7 +50,7 @@ router.post('/clients', clientsController.createClient);
 router.put('/clients/:id', clientsController.updateClient);
 
 //delete client
-router.delete('/client/:id', clientsController.deleteClient);
+router.delete('/clients/:id', clientsController.deleteClient);
 
 //PRODUCT
 
@@ -57,18 +64,18 @@ router.get('/products/:id', productsController.getProductById);
 router.post('/products', productsController.createProduct);
 
 //update product
-router.put('/product/:id', productsController.updateProduct);
+router.put('/products/:id', productsController.updateProduct);
 
 //delete product
-router.delete('/product/:id', productsController.deleteProduct);
+router.delete('/products/:id', productsController.deleteProduct);
 
 //STOCK
 
 //get stock user
-router.get('/stock/:id', stockController.getStockByUserId);
+router.get('/stocks/:id', stockController.getStockByUserId);
 
 //update stock
-router.put('/stock/:id', stockController.updateStock);
+router.put('/stocks/:id', stockController.updateStock);
 
 //RELEASES
 
@@ -90,6 +97,7 @@ router.post('/payments', paymentsController.createPayment);
 router.put('/payments/:id', paymentsController.updatePayment);
 
 //delete releases
-router.delete('payments/:id', paymentsController.deletePayment);
+router.delete('/payments/:id', paymentsController.deletePayment);
+
 
 module.exports = router;

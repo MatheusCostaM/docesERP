@@ -1,22 +1,38 @@
 const db = require('../config/dbConfig');
 
-// CREATE
+// CREATE PRODUCT com estoque para todos os usuários
 const createProduct = async (data) => {
-    const query = `
-        INSERT INTO products 
-        (product_value, product_name, product_line, product_img) 
-        VALUES (?, ?, ?, ?)
-    `;
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
 
-    const values = [
-        data.value,
-        data.name,
-        data.line,
-        data.image
-    ];
+    try {
+        // Insere produto
+        const [productResult] = await connection.query(
+            `INSERT INTO products (value, name, line, image) VALUES (?, ?, ?, ?)`,
+            [data.value, data.name, data.line, data.image]
+        );
+        const productId = productResult.insertId;
 
-    const [result] = await db.query(query, values);
-    return result;
+        // Pega todos os usuários
+        const [users] = await connection.query(`SELECT id FROM users`);
+
+        // Cria estoque para cada usuário
+        for (let user of users) {
+            await connection.query(
+                `INSERT INTO stock (user_id, product_id, quantity) VALUES (?, ?, 0)`,
+                [user.id, productId]
+            );
+        }
+
+        await connection.commit(); // Confirma transação
+        return { insertId: productId }; // compatível com controller
+
+    } catch (error) {
+        await connection.rollback(); // desfaz tudo se falhar
+        throw error;
+    } finally {
+        connection.release(); // libera conexão
+    }
 };
 
 // READ ALL
@@ -27,42 +43,22 @@ const getAllProducts = async () => {
 
 // READ BY ID
 const getProductById = async (id) => {
-    const [rows] = await db.query(
-        `SELECT * FROM products WHERE id = ?`,
-        [id]
-    );
+    const [rows] = await db.query(`SELECT * FROM products WHERE id = ?`, [id]);
     return rows[0] || null;
 };
 
 // UPDATE
 const updateProduct = async (id, data) => {
-    const query = `
-        UPDATE products SET 
-            product_value = ?,
-            product_name = ?,
-            product_line = ?,
-            product_img = ?
-        WHERE id = ?
-    `;
-
-    const values = [
-        data.value,
-        data.name,
-        data.line,
-        data.image,
-        id
-    ];
-
-    const [result] = await db.query(query, values);
+    const [result] = await db.query(
+        `UPDATE products SET product_value = ?, product_name = ?, product_line = ?, product_img = ? WHERE id = ?`,
+        [data.value, data.name, data.line, data.image, id]
+    );
     return result;
 };
 
 // DELETE
 const deleteProduct = async (id) => {
-    const [result] = await db.query(
-        `DELETE FROM products WHERE id = ?`,
-        [id]
-    );
+    const [result] = await db.query(`DELETE FROM products WHERE id = ?`, [id]);
     return result;
 };
 

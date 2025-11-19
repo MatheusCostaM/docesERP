@@ -1,63 +1,114 @@
 const sanitizeDados = require('../services/sanitize');
 const clientModel = require('../models/clientsModel');
 
-//CREATE
+// CREATE NEW CLIENT
 const createClient = async (req, res) => {
+    let data = sanitizeDados(req.body);
 
-    const data = req.body;
-    data = sanitizeDados(data);
-
-    if (!data|| Object.keys(data).length === 0) {
-    return res.status(400).json({ error: 'Dados do cliente não fornecidos.' });
+    if (!data || Object.keys(data).length === 0) {
+        return res.status(400).json({ error: 'Dados do cliente não fornecidos.' });
     }
 
     try {
-        const result = clientModel.createClient(data);
-      
-        res.status(201).json({
-        message: 'Cliente criado com sucesso!',
-        id: result.insertId,
+        const result = await clientModel.createClient(data);
+
+        return res.status(201).json({
+            message: 'Cliente criado com sucesso!',
+            id: result.insertId,
         });
     } catch (error) {
         console.error('Erro ao criar cliente:', error);
-        res.status(500).json({ error: 'Erro interno ao criar cliente.' });
-    }  
-   
+        return res.status(500).json({ error: 'Erro interno ao criar cliente.' });
+    }
 };
 
-/*
-//CREATE
-const createClient = async (data) => {
+// READ ALL CLIENTS
+const getAllClients = async (req, res) => {
+    try {
+        const clients = await clientModel.getAllClients();
+        return res.status(200).json(clients);
+    } catch (error) {
+        console.error('Erro ao buscar clientes', error);
+        return res.status(500).json({
+            error: 'Erro interno ao buscar clientes'
+        });
+    }
+};
 
-    data = sanitizeDados(data);
+// READ BY USER ID
+const getClientByUserId = async (req, res) => {
 
-    const query = `
-    INSERT INTO clients (
-        name, phone, user_id
-    ) VALUES (?,?,?)
-    `;
+    const id = req.params.id;
 
-    const values = [
-        data.name,
-        data.phone,
-        data.user_id
-    ]
+    if (isNaN(id)) {
+        return res.status(400).json({
+            error: 'ID inválido.'
+        });
+    }
 
-    const [result] = await db.query(query,values);
-    return result;
-}
+    try {
+        const client = await clientModel.getClientByUserId(id);
+        return res.status(200).json(client);
 
+    } catch (error) {
+        console.error('Erro ao buscar cliente', error);
+        return res.status(500).json({
+            error: 'Erro interno ao buscar cliente'
+        });
+    }
+};
 
-//get all clients
-router.get('/clients', clientsController.getAllClients);
+// UPDATE
+const updateClient = async (req, res) => {
+    let data = sanitizeDados(req.body);
+    const id = req.params.id;
 
-//get client
-router.get('/clients/:id', clientsController.getClientByUserId);
+    if (!data || Object.keys(data).length === 0) {
+        return res.status(400).json({ error: 'Dados do cliente não fornecidos.' });
+    }
 
+    if (isNaN(id)) {
+        return res.status(400).json({ error: 'ID inválido.' });
+    }
 
- 
-//update client
-router.put('/clients/:id', clientsController.updateClient);
+    try {
+        await clientModel.updateClient(data, id);
+        return res.status(200).json({ message: 'Cliente atualizado com sucesso!' });
 
-//delete client
-router.delete('/client/:id', clientsController.deleteClient);
+    } catch (error) {
+        console.error('Erro ao atualizar cliente.', error);
+        return res.status(500).json({
+            error: 'Erro interno ao atualizar cliente.'
+        });
+    }
+};
+
+// DELETE
+const deleteClient = async (req, res) => {
+
+    const id = req.params.id;
+
+    if (isNaN(id)) {
+        return res.status(400).json({ error: 'ID inválido.' });
+    }
+
+    try {
+        await clientModel.deleteClient(id);
+        return res.status(200).json({ message: 'Cliente apagado com sucesso' });
+
+    } catch (error) {
+        console.error('Erro ao apagar cliente.', error);
+        return res.status(500).json({
+            error: 'Erro interno ao apagar cliente.'
+        });
+    }
+
+};
+
+module.exports = {
+    createClient,
+    getAllClients,
+    getClientByUserId,
+    updateClient,
+    deleteClient
+};

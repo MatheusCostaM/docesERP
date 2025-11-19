@@ -1,70 +1,85 @@
 const db = require('../config/dbConfig');
 
-//CREATE
+// CREATE USER with stock
 const createUser = async (data) => {
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
 
-    const query = `
-    INSERT INTO users (
-    name, phone, password
-    ) VALUES (?,?,?)
-    `;
+    try {
+        // Insere usuário com senha já encriptada do front
+        const [userResult] = await connection.query(
+            `INSERT INTO users (name, phone, password, access) VALUES (?, ?, ?, ?)`,
+            [data.name, data.phone, data.password, data.access || 'operador']
+        );
+        const userId = userResult.insertId;
 
-    const values = [
-        data.name,
-        data.phone,
-        data.password
-    ]
+        // Pega todos os produtos
+        const [products] = await connection.query(`SELECT id FROM products`);
 
-    const [result] = await db.query(query, values);
-    return result;
+        // Cria estoque para cada produto
+        for (let product of products) {
+            await connection.query(
+                `INSERT INTO stock (user_id, product_id, quantity) VALUES (?, ?, 0)`,
+                [userId, product.id]
+            );
+        }
 
-}
+        await connection.commit(); // Confirma transação
 
-//READ ALL
+        return { insertId: userId }; // apenas retorna o ID
+
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
+
+// READ ALL
 const getAllUsers = async () => {
-
-    const query = `SELECT id, name, phone FROM users`;
-
-    const [rows] = await db.query(query);
+    const [rows] = await db.query(`SELECT id, name, phone, access FROM users`);
     return rows;
-}
+};
 
-//READ BY ID
+// READ BY ID
 const getUserById = async (id) => {
+    const [rows] = await db.query(`SELECT id, name, phone FROM users WHERE id = ?`, [id]);
+    return rows[0] || null;
+};
 
-    const query = `SELECT id, name, phone FROM users WHERE id = ?`;
-    
-    const [rows] = await db.query(query,[id]);
-    return rows;
-}
-
-//UPDATE
+// UPDATE
 const updateUser = async (data, id) => {
-
-    const query = `UPDATE users SET ? WHERE id = ? `;
-
-    const values = [
-        data.name,
-        data.phone
-    ]
-
-    const [result] = await db.query(query,[values,id]);
+    const [result] = await db.query(
+        `UPDATE users SET name = ?, phone = ? WHERE id = ?`,
+        [data.name, data.phone, id]
+    );
     return result;
-}
+};
 
-//DELETE
+// DELETE
 const deleteUser = async (id) => {
+    const [result] = await db.query(`DELETE FROM users WHERE id = ?`, [id]);
+    return result;
+};
 
-    const query = `DELETE FROM users WHERE id = ?`;
 
-    const [result] = await db.query(query,id);
-    return result
-}
+// READ BY PHONE
+const getUserByPhone = async (phone) => {
+    const [rows] = await db.query(
+        `SELECT id, name, phone, password, access FROM users WHERE phone = ?`,
+        [phone]
+    );
+    return rows[0] || null;
+
+};
 
 module.exports = {
     createUser,
     getAllUsers,
     getUserById,
     updateUser,
-    deleteUser
-}
+    deleteUser,
+    getUserByPhone
+};

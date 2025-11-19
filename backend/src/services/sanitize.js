@@ -9,4 +9,4 @@ const sanitizeDados = (dados) => {
   return dadosSanitizados;
 };
 
-export default sanitizeDados;
+module.exports = sanitizeDados;

@@ -37,6 +37,18 @@ const getPaymentsByUserId = async (user_id) => {
     return rows;
 };
 
+// READ - by ID (necessário para atualizar/deletar)
+const getPaymentById = async (id) => {
+
+    const query = `
+        SELECT * FROM payments
+        WHERE id = ?
+    `;
+
+    const [rows] = await db.query(query, [id]);
+    return rows[0] || null; // retorna 1 registro ou null
+};
+
 // READ - all
 const getAllPayments = async () => {
 
@@ -86,6 +98,7 @@ module.exports = {
     createPayment,
     getPaymentsByUserId,
     getAllPayments,
+    getPaymentById,
     updatePayment,
     deletePayment
 };
